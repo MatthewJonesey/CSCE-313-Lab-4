@@ -104,14 +104,13 @@ static void timerHandler( int sig, siginfo_t *si, void *uc )
 void RemoveDepHandler(int sig) {
 	
 	// remove dependencies that have been completed
-	for (int i = 0; i < completeCount; i++) {
+	for (int i = 0; i < completedSteps->size(); i++) {
         int stepID = (*completedSteps)[i];
         recipeSteps->RemoveDependency(stepID);
     }
 
     // clear the list after completion
     completedSteps->clear();
-    completeCount = 0;
 	/* End Section - 3 */
 }
 
@@ -142,13 +141,15 @@ int main(int argc, char **argv)
 	// Associate the appropriate handler with the SIGUSR1 signal, for removing dependencies
 	signal(SIGUSR1, RemoveDepHandler);
 	// Until all steps have been completed, check if steps are ready to be run and create a timer for them if so
-	while(recipeSteps->Count() > 0){
+	int timersMade = 0;
+	while(recipeSteps->Count() > completeCount){
 
 		vector<Step*> ready = recipeSteps->GetReadySteps();
 		for(Step* step: ready){
 			if(!step->running){
 				step->running = true;
 				makeTimer(step, step->duration);
+				timersMade++;
 			}
 		}
 
